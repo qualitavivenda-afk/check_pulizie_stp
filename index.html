@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Controllo qualità pulizie STP</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#f0f2f5;color:#1a1a2e}
+header{background:#003C80;color:#fff;padding:14px 16px}
+header h1{font-size:19px}
+#score{position:sticky;top:0;z-index:2;background:#002966;color:#fff;padding:10px 16px;display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:14px}
+#esito{margin-left:auto;padding:5px 14px;border-radius:20px;font-weight:700;background:#56688f}
+main{max-width:960px;margin:0 auto;padding:14px 10px 40px}
+.card{background:#fff;border:1px solid #dde3ee;border-radius:10px;padding:14px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+label{display:block;font-size:12px;font-weight:600;color:#56688f}
+input,select,textarea{width:100%;margin-top:3px;padding:9px;border:1px solid #c9d2e3;border-radius:7px;font:inherit;font-size:15px;background:#fff}
+button{font:inherit;font-weight:700;border:1.5px solid #003C80;background:#fff;color:#003C80;border-radius:7px;padding:10px 16px;cursor:pointer}
+button.on,button.main{background:#003C80;color:#fff}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+details{background:#fff;border:1px solid #dde3ee;border-radius:10px;margin-bottom:10px}
+summary{padding:13px 14px;font-weight:700;cursor:pointer;display:flex;justify-content:space-between;gap:10px}
+.row{border-top:1px solid #eef0f5;padding:12px 14px}
+.row b{font-size:14px}
+.meta{font-size:12.5px;color:#56688f;margin:3px 0 8px}
+.ch{display:flex;gap:6px}
+.ch button{flex:1;border-color:#c9d2e3;color:#56688f;padding:9px 4px}
+.ch button.C.on{background:#1a7a4a;border-color:#1a7a4a;color:#fff}
+.ch button.NC.on{background:#c0392b;border-color:#c0392b;color:#fff}
+.ch button.NA.on{background:#56688f;border-color:#56688f;color:#fff}
+.nc{display:none;margin-top:8px;background:#fdecea;border-radius:7px;padding:10px;font-size:13px}
+.nc.show{display:block}
+.nc .check{display:flex;align-items:center;gap:8px;margin-top:8px;color:#1a1a2e}
+.nc .check input{width:20px;height:20px;margin:0}
+.sign{display:none}
+.ind{display:flex;gap:10px;align-items:center;margin-top:10px}
+.ind>div{flex:1;font-size:13.5px}
+.ind small{display:block;color:#56688f}
+.ind input{width:74px;margin:0;text-align:center}
+.ris{min-width:34px;text-align:center;font-weight:700;font-size:18px;color:#aab2c8}
+.ris.ok{color:#1a7a4a}.ris.ko{color:#c0392b}
+.na{display:flex;align-items:center;gap:8px;margin-top:10px}
+.na input{width:20px;height:20px;margin:0}
+#storico div{display:flex;gap:8px;align-items:center;border-top:1px solid #eef0f5;padding:8px 0;font-size:14px}
+#storico span{flex:1}
+#storico button{padding:6px 10px}
+@media print{
+  .noprint,#storico-card,.ch button:not(.on){display:none!important}
+  #score{position:static}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .row{break-inside:avoid}
+  .sign{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:40px}
+  .sign p{border-top:1px solid #000;padding-top:5px;font-size:12px}
+}
+</style>
+</head>
+<body>
+<header><h1>Controllo qualità pulizie – STP S.p.A.</h1><div>Autobus e sedi di Bari e Trani</div></header>
+<div id="score"><span id="conta"></span><span id="perc"></span><span id="esito"></span></div>
+<main>
+  <div class="card grid">
+    <label>Lotto<select id="lotto"><option value="L1">Lotto 1 – Bari</option><option value="L2">Lotto 2 – Trani</option></select></label>
+    <label>Tipo di controllo<select id="tipo"><option>Autocontrollo operativo</option><option>Controllo di risultato</option><option>Controllo in contraddittorio</option><option>Verifica straordinaria</option></select></label>
+    <label>Data<input type="date" id="data"></label>
+    <label>Ora controllo<input type="time" id="ora"></label>
+    <label>Ora pulizia<input type="time" id="oraPulizia"></label>
+    <label>Mezzo (targa/n°) o locale<input id="oggetto"></label>
+    <label>Controllore<input id="controllore"></label>
+    <label>Referente STP / DEC<input id="dec"></label>
+  </div>
+  <div class="bar noprint">
+    <button id="t-ris">Controllo di risultato</button>
+    <button id="t-pro">Indicatori di processo</button>
+  </div>
+  <div class="card noprint" id="scelta-area"><label>Area da controllare (una scheda per area)<select id="area"></select></label></div>
+  <h2 id="titolo" style="font-size:16px;margin-bottom:10px"></h2>
+  <div id="lista"></div>
+  <div class="card"><label>Note generali<textarea id="note" rows="3"></textarea></label></div>
+  <div class="sign"><p>Firma controllore</p><p>Firma referente STP / DEC</p></div>
+  <div class="bar noprint">
+    <button class="main" id="salva">Salva scheda</button>
+    <button id="nuova">Nuova scheda</button>
+    <button id="stampa">Stampa / PDF</button>
+    <button id="csv">Esporta archivio (Excel)</button>
+  </div>
+  <div class="card" id="storico-card"><b>Schede salvate su questo dispositivo</b><div id="storico"></div></div>
+</main>
+<script>
+const DATI = {"ris": [{"n": "1", "area": "Autobus interni (L1-L2)", "elemento": "Pavimento, pianali, gradini", "misura": "Rifiuti e materiale di risulta", "metodo": "Ispezione visiva", "strumento": "Torcia, scheda di controllo", "limite": "0 rifiuti > 5 cm²; max 2 ≤ 5 cm²", "azione": "Ripetere la pulizia prima dell'uscita del mezzo: ramazzatura e raccolta", "lotti": ["L1", "L2"], "ind": [{"t": "Rifiuti > 5 cm²", "max": 0, "peso": 2}, {"t": "Rifiuti ≤ 5 cm²", "max": 2, "peso": 2}]}, {"n": "2", "area": "Autobus interni (L1-L2)", "elemento": "Pavimento, pianali, gradini", "misura": "Macchie e residui aderenti", "metodo": "Ispezione visiva", "strumento": "Torcia, scheda di controllo", "limite": "0 macchie > 5 cm²; max 2 ≤ 5 cm²", "azione": "Ripetere la pulizia prima dell'uscita del mezzo: lavaggio localizzato", "lotti": ["L1", "L2"], "ind": [{"t": "Macchie > 5 cm²", "max": 0, "peso": 3}, {"t": "Macchie ≤ 5 cm²", "max": 2, "peso": 3}]}, {"n": "3", "area": "Autobus interni (L1-L2)", "elemento": "Contenitori rifiuti", "misura": "Svuotamento", "metodo": "Ispezione visiva", "strumento": "Visivo", "limite": "0 contenitori non svuotati", "azione": "Svuotare prima dell'uscita", "lotti": ["L1", "L2"], "ind": [{"t": "Contenitori non svuotati", "max": 0, "peso": 2}]}, {"n": "4", "area": "Autobus interni (L1-L2)", "elemento": "Posto guida, cruscotto, comandi", "misura": "Polvere, impronte, macchie", "metodo": "Visivo e tattile", "strumento": "Panno bianco, torcia", "limite": "Max 1 traccia; 0 macchie", "azione": "Ripetere la pulizia prima dell'uscita del mezzo: panno umido e detergente", "lotti": ["L1", "L2"], "ind": [{"t": "Tracce di polvere o impronte", "max": 1, "peso": 2}, {"t": "Macchie", "max": 0, "peso": 3}]}, {"n": "5", "area": "Autobus interni (L1-L2)", "elemento": "Sedili passeggeri", "misura": "Polvere, briciole, macchie", "metodo": "Visivo e tattile", "strumento": "Torcia, panno bianco", "limite": "0 rifiuti; max 2 macchie ≤ 5 cm² per mezzo", "azione": "Ripetere la pulizia prima dell'uscita del mezzo: aspirazione e smacchiatura", "lotti": ["L1", "L2"], "ind": [{"t": "Rifiuti e briciole", "max": 0, "peso": 2}, {"t": "Macchie ≤ 5 cm² per mezzo", "max": 2, "peso": 3}]}, {"n": "6", "area": "Autobus interni (L1-L2)", "elemento": "Vetri, parabrezza, lunotto, specchi interni", "misura": "Aloni, impronte, opacità", "metodo": "Ispezione visiva ravvicinata", "strumento": "Torcia in controluce", "limite": "Max 1 alone; 0 sul campo visivo dell'autista", "azione": "Ripetere la pulizia prima dell'uscita del mezzo: lavaggio e asciugatura", "lotti": ["L1", "L2"], "ind": [{"t": "Aloni", "max": 1, "peso": 2}, {"t": "Aloni sul campo visivo dell'autista", "max": 0, "peso": 3}]}, {"n": "7", "area": "Autobus interni (L1-L2)", "elemento": "Passamano, mancorrenti, portapacchi", "misura": "Polvere e sporco aderente", "metodo": "Visivo e tattile", "strumento": "Panno bianco", "limite": "0 sporco aderente; max 1 traccia di polvere", "azione": "Ripetere la pulizia prima dell'uscita del mezzo: panno umido e disinfezione", "lotti": ["L1", "L2"], "ind": [{"t": "Sporco aderente", "max": 0, "peso": 3}, {"t": "Tracce di polvere", "max": 1, "peso": 2}]}, {"n": "8", "area": "Autobus interni (L1-L2)", "elemento": "Apparecchiature di bordo (obliteratrici, pannelli, luci)", "misura": "Polvere", "metodo": "Ispezione visiva", "strumento": "Panno bianco", "limite": "Max 1 traccia", "azione": "Ripetere la pulizia prima dell'uscita del mezzo: spolveratura con panno idoneo", "lotti": ["L1", "L2"], "ind": [{"t": "Tracce di polvere", "max": 1, "peso": 1}]}, {"n": "9", "area": "Autobus interni (L1-L2)", "elemento": "Porte passeggeri (superfici interne)", "misura": "Polvere, impronte, macchie", "metodo": "Ispezione visiva", "strumento": "Visivo", "limite": "Max 1 macchia ≤ 5 cm²", "azione": "Ripetere la pulizia prima dell'uscita del mezzo", "lotti": ["L1", "L2"], "ind": [{"t": "Macchie ≤ 5 cm²", "max": 1, "peso": 2}]}, {"n": "10", "area": "Autobus interni (L1-L2)", "elemento": "Pavimento, sedili, pareti", "misura": "Gomme, scritte, adesivi abusivi", "metodo": "Ispezione visiva", "strumento": "Visivo", "limite": "0", "azione": "Rimozione prima dell'uscita; segnalazione se indelebile", "lotti": ["L1", "L2"], "ind": [{"t": "Gomme, scritte, adesivi", "max": 0, "peso": 2}]}, {"n": "11", "area": "Autobus interni (L1-L2)", "elemento": "Superfici lavabili", "misura": "Passaggio disinfettante (etanolo 75%)", "metodo": "Controllo documentale", "strumento": "Registro attività / FM Portal", "limite": "100% dei mezzi puliti registrati", "azione": "Eseguire la disinfezione e registrarla", "lotti": ["L1", "L2"], "ind": [{"t": "Mezzi puliti senza disinfezione registrata", "max": 0, "peso": 3}]}, {"n": "12", "area": "Autobus interni (L1-L2)", "elemento": "Passaruota, montanti, cassonetti, rivestimenti (radicale mensile)", "misura": "Sporco aderente e residui", "metodo": "Ispezione visiva ravvicinata", "strumento": "Torcia, panno bianco", "limite": "0 sporco aderente", "azione": "Ripetere il lavaggio entro 24 ore", "lotti": ["L1", "L2"], "ind": [{"t": "Punti con sporco aderente", "max": 0, "peso": 2}]}, {"n": "13", "area": "Autobus interni (L1-L2)", "elemento": "Corpi illuminanti (radicale mensile)", "misura": "Polvere, insetti, aloni", "metodo": "Ispezione visiva", "strumento": "Torcia", "limite": "0 residui", "azione": "Smontare, lavare e rimontare entro 24 ore", "lotti": ["L1", "L2"], "ind": [{"t": "Residui, insetti, aloni", "max": 0, "peso": 1}]}, {"n": "14", "area": "Autobus esterni (L1)", "elemento": "Carrozzeria", "misura": "Fango, aloni, insetti", "metodo": "Ispezione visiva", "strumento": "Visivo", "limite": "Max 2 zone ≤ 5 cm² per fiancata", "azione": "Ripetere il lavaggio entro 24 ore", "lotti": ["L1"], "ind": [{"t": "Zone sporche ≤ 5 cm² per fiancata", "max": 2, "peso": 2}]}, {"n": "15", "area": "Autobus esterni (L1)", "elemento": "Arcoruota e cerchi", "misura": "Fango e residui", "metodo": "Ispezione visiva", "strumento": "Torcia", "limite": "0 depositi visibili", "azione": "Ripasso con idropulitrice", "lotti": ["L1"], "ind": [{"t": "Depositi visibili", "max": 0, "peso": 1}]}, {"n": "16", "area": "Autobus esterni (L1)", "elemento": "Bagagliera", "misura": "Polvere, rifiuti, macchie", "metodo": "Ispezione visiva", "strumento": "Torcia", "limite": "0 rifiuti; max 1 macchia", "azione": "Rilavare con detergente", "lotti": ["L1"], "ind": [{"t": "Rifiuti", "max": 0, "peso": 2}, {"t": "Macchie", "max": 1, "peso": 1}]}, {"n": "17", "area": "Uffici e box (L1-L2)", "elemento": "Pavimenti, corridoi, scale", "misura": "Polvere, macchie, rifiuti", "metodo": "Ispezione visiva", "strumento": "Bassoumètre, visivo", "limite": "Polvere ≤ 1; 0 macchie > 5 cm²; max 2 ≤ 5 cm²", "azione": "Ripristino entro 24 ore: spazzatura a umido e lavaggio", "lotti": ["L1", "L2"], "ind": [{"t": "Impolveramento (valore scala)", "max": 1, "peso": 1}, {"t": "Macchie > 5 cm²", "max": 0, "peso": 3}, {"t": "Macchie ≤ 5 cm²", "max": 2, "peso": 3}]}, {"n": "18", "area": "Uffici e box (L1-L2)", "elemento": "Piani di lavoro, arredi, davanzali", "misura": "Polvere e macchie", "metodo": "Visivo e tattile", "strumento": "Scala Bacharach", "limite": "Polvere ≤ 2; max 2 macchie ≤ 5 cm²", "azione": "Ripristino entro 24 ore: spolveratura e detersione", "lotti": ["L1", "L2"], "ind": [{"t": "Impolveramento (valore scala)", "max": 2, "peso": 2}, {"t": "Macchie ≤ 5 cm²", "max": 2, "peso": 3}]}, {"n": "19", "area": "Uffici e box (L1-L2)", "elemento": "Cestini", "misura": "Svuotamento, pulizia, sacco", "metodo": "Ispezione visiva", "strumento": "Visivo", "limite": "0 cestini pieni o senza sacco", "azione": "Ripristino immediato: svuotare e inserire il sacco", "lotti": ["L1", "L2"], "ind": [{"t": "Cestini pieni o senza sacco", "max": 0, "peso": 3}]}, {"n": "20", "area": "Uffici e box (L1-L2)", "elemento": "Telefoni e apparecchiature informatiche", "misura": "Polvere e impronte", "metodo": "Visivo e tattile", "strumento": "Panno bianco", "limite": "0 impronte; polvere ≤ 1", "azione": "Ripristino entro 24 ore con prodotti privi di alcol e solventi", "lotti": ["L1", "L2"], "ind": [{"t": "Impronte", "max": 0, "peso": 2}, {"t": "Impolveramento (valore scala)", "max": 1, "peso": 1}]}, {"n": "21", "area": "Uffici e box (L1-L2)", "elemento": "Vetri, porte, pareti, maniglie", "misura": "Impronte, aloni, macchie", "metodo": "Ispezione visiva", "strumento": "Visivo", "limite": "Max 2 impronte; 0 macchie > 5 cm²", "azione": "Ripristino entro 24 ore: detersione e asciugatura", "lotti": ["L1", "L2"], "ind": [{"t": "Impronte", "max": 2, "peso": 2}, {"t": "Macchie > 5 cm²", "max": 0, "peso": 3}]}, {"n": "22", "area": "Uffici e box (L1-L2)", "elemento": "Plafoniere, caloriferi, condizionatori, soffitti", "misura": "Polvere e ragnatele", "metodo": "Ispezione visiva", "strumento": "Torcia", "limite": "0 ragnatele; polvere ≤ 2", "azione": "Aspirazione e deragnatura entro 24 ore", "lotti": ["L1", "L2"], "ind": [{"t": "Ragnatele", "max": 0, "peso": 2}, {"t": "Impolveramento (valore scala)", "max": 2, "peso": 1}]}, {"n": "23", "area": "Servizi igienici (L1-L2)", "elemento": "WC e orinatoi", "misura": "Macchie, residui, calcare", "metodo": "Ispezione visiva ravvicinata", "strumento": "Visivo", "limite": "0 residui e calcare; max 1 colatura", "azione": "Ripristino immediato: detersione, disincrostazione, disinfezione", "lotti": ["L1", "L2"], "ind": [{"t": "Residui e calcare", "max": 0, "peso": 3}, {"t": "Colature", "max": 1, "peso": 3}]}, {"n": "24", "area": "Servizi igienici (L1-L2)", "elemento": "Lavabi e rubinetterie", "misura": "Macchie, residui, calcare", "metodo": "Ispezione visiva ravvicinata", "strumento": "Visivo", "limite": "0 residui e calcare; max 1 colatura", "azione": "Ripristino immediato: detersione e disincrostazione", "lotti": ["L1", "L2"], "ind": [{"t": "Residui e calcare", "max": 0, "peso": 3}, {"t": "Colature", "max": 1, "peso": 2}]}, {"n": "25", "area": "Servizi igienici (L1-L2)", "elemento": "Pavimenti e pareti lavabili", "misura": "Macchie, ristagni, cattivo odore", "metodo": "Visivo e olfattivo", "strumento": "Visivo", "limite": "0 ristagni e odori; max 1 macchia", "azione": "Ripristino immediato: lavaggio e disinfezione", "lotti": ["L1", "L2"], "ind": [{"t": "Ristagni e cattivi odori", "max": 0, "peso": 3}, {"t": "Macchie", "max": 1, "peso": 2}]}, {"n": "26", "area": "Servizi igienici (L1-L2)", "elemento": "Distributori di sapone e carta", "misura": "Presenza materiale e funzionamento", "metodo": "Ispezione visiva", "strumento": "Visivo", "limite": "0 distributori vuoti o guasti", "azione": "Rifornire subito; segnalare il guasto", "lotti": ["L1", "L2"], "ind": [{"t": "Distributori vuoti o guasti", "max": 0, "peso": 3}]}, {"n": "27", "area": "Spogliatoi (L1)", "elemento": "Docce", "misura": "Macchie, calcare, residui", "metodo": "Ispezione visiva ravvicinata", "strumento": "Visivo", "limite": "0 residui e calcare; max 2 macchie ≤ 5 cm²", "azione": "Ripristino immediato: disincrostazione e disinfezione", "lotti": ["L1"], "ind": [{"t": "Residui e calcare", "max": 0, "peso": 3}, {"t": "Macchie ≤ 5 cm²", "max": 2, "peso": 2}]}, {"n": "28", "area": "Spogliatoi (L1)", "elemento": "Armadietti e arredi (superfici esterne)", "misura": "Polvere e macchie", "metodo": "Visivo e tattile", "strumento": "Panno bianco", "limite": "Polvere ≤ 2; max 2 macchie", "azione": "Ripristino entro 24 ore", "lotti": ["L1"], "ind": [{"t": "Impolveramento (valore scala)", "max": 2, "peso": 1}, {"t": "Macchie", "max": 2, "peso": 2}]}, {"n": "29", "area": "Sala ristoro (L1)", "elemento": "Arredi e zona distributori automatici", "misura": "Rifiuti, briciole, macchie", "metodo": "Ispezione visiva", "strumento": "Visivo", "limite": "0 rifiuti; max 2 macchie ≤ 5 cm²", "azione": "Ripristino entro 24 ore: raccolta e detersione", "lotti": ["L1"], "ind": [{"t": "Rifiuti", "max": 0, "peso": 2}, {"t": "Macchie ≤ 5 cm²", "max": 2, "peso": 2}]}, {"n": "30", "area": "Officina, deposito, magazzino (L1)", "elemento": "Pavimentazione", "misura": "Rifiuti, olio, polvere", "metodo": "Ispezione visiva", "strumento": "Visivo", "limite": "0 chiazze di olio; 0 rifiuti > 5 cm²", "azione": "Ripristino immediato delle chiazze: assorbente e sgrassaggio", "lotti": ["L1"], "ind": [{"t": "Chiazze di olio", "max": 0, "peso": 3}, {"t": "Rifiuti > 5 cm²", "max": 0, "peso": 2}]}, {"n": "31", "area": "Officina, deposito, magazzino (L1)", "elemento": "Fossa d'ispezione", "misura": "Rifiuti e residui oleosi", "metodo": "Ispezione visiva", "strumento": "Torcia", "limite": "0 accumuli e ristagni", "azione": "Ripristino entro 24 ore: spazzatura e sgrassaggio", "lotti": ["L1"], "ind": [{"t": "Accumuli e ristagni", "max": 0, "peso": 3}]}, {"n": "32", "area": "Officina, deposito, magazzino (L1)", "elemento": "Pareti, soffitti, portoni (quadrimestrale)", "misura": "Ragnatele e sporco", "metodo": "Ispezione visiva", "strumento": "Torcia", "limite": "0 ragnatele; max 2 zone sporche", "azione": "Ripristino entro 24 ore", "lotti": ["L1"], "ind": [{"t": "Ragnatele", "max": 0, "peso": 1}, {"t": "Zone sporche", "max": 2, "peso": 1}]}, {"n": "33", "area": "Piazzali e parcheggi (L1-L2)", "elemento": "Pavimentazione esterna e marciapiedi", "misura": "Rifiuti", "metodo": "Ispezione visiva", "strumento": "Visivo", "limite": "0 rifiuti ingombranti; max 3 piccoli ogni 100 m²", "azione": "Ripristino entro 24 ore: spazzatura e raccolta", "lotti": ["L1", "L2"], "ind": [{"t": "Rifiuti ingombranti", "max": 0, "peso": 2}, {"t": "Rifiuti piccoli ogni 100 m²", "max": 3, "peso": 1}]}, {"n": "34", "area": "Piazzali e parcheggi (L1-L2)", "elemento": "Bordi, muri perimetrali, aree verdi", "misura": "Erbacce", "metodo": "Ispezione visiva", "strumento": "Visivo", "limite": "0 erbacce oltre 10 cm", "azione": "Ripristino entro 24 ore: diserbo o sfalcio", "lotti": ["L1", "L2"], "ind": [{"t": "Erbacce oltre 10 cm", "max": 0, "peso": 1}]}, {"n": "35", "area": "Distributori carburante (L1)", "elemento": "Pavimentazione, pistole, erogatori, totem", "misura": "Residui di carburante e sporco", "metodo": "Visivo e tattile", "strumento": "Visivo", "limite": "0 versamenti; 0 residui sulle impugnature", "azione": "Ripristino immediato: assorbente e sgrassaggio", "lotti": ["L1"], "ind": [{"t": "Versamenti di carburante", "max": 0, "peso": 3}, {"t": "Residui sulle impugnature", "max": 0, "peso": 2}]}, {"n": "36", "area": "Locali tecnici (L1)", "elemento": "Pavimentazione", "misura": "Polvere e rifiuti", "metodo": "Ispezione visiva", "strumento": "Visivo", "limite": "0 rifiuti; polvere ≤ 2", "azione": "Ripristino entro 24 ore", "lotti": ["L1"], "ind": [{"t": "Rifiuti", "max": 0, "peso": 2}, {"t": "Impolveramento (valore scala)", "max": 2, "peso": 1}]}, {"n": "37", "area": "Aree esterne e impianti (L2)", "elemento": "Griglie e pozzetti acque meteoriche", "misura": "Detriti e ostruzioni", "metodo": "Ispezione visiva", "strumento": "Torcia", "limite": "0 ostruzioni", "azione": "Rimozione dei detriti entro 24 ore", "lotti": ["L2"], "ind": [{"t": "Ostruzioni", "max": 0, "peso": 2}]}, {"n": "38", "area": "Aree esterne e impianti (L2)", "elemento": "Contenitori raccolta differenziata", "misura": "Pulizia e riempimento", "metodo": "Ispezione visiva", "strumento": "Visivo", "limite": "0 contenitori traboccanti o sporchi", "azione": "Ripristino entro 24 ore: svuotamento e lavaggio", "lotti": ["L2"], "ind": [{"t": "Contenitori traboccanti o sporchi", "max": 0, "peso": 2}]}, {"n": "39", "area": "Disinfestazione (L1-L2)", "elemento": "Ambienti interni e aree esterne", "misura": "Presenza di infestanti o tracce", "metodo": "Ispezione visiva ravvicinata", "strumento": "Torcia, trappole di monitoraggio", "limite": "0 infestanti o tracce", "azione": "Intervento straordinario concordato con STP", "lotti": ["L1", "L2"], "ind": [{"t": "Infestanti o tracce", "max": 0, "peso": 3}]}], "pro": [{"n": "1", "area": "Personale e turni", "elemento": "Presenza addetti Bari (4 unità, lun-sab)", "misura": "Addetti presenti rispetto ai previsti", "metodo": "Controllo documentale", "strumento": "FM Portal / registro", "limite": "100% dei turni coperti", "azione": "Sostituzione immediata dell'assente", "lotti": ["L1"]}, {"n": "2", "area": "Personale e turni", "elemento": "Presenza addetti Trani (deposito 3, sede legale 1)", "misura": "Addetti presenti rispetto ai previsti", "metodo": "Controllo documentale", "strumento": "FM Portal / registro", "limite": "100% dei turni coperti", "azione": "Sostituzione immediata dell'assente", "lotti": ["L2"]}, {"n": "3", "area": "Personale e turni", "elemento": "Rispetto delle fasce orarie", "misura": "Orario di entrata e uscita", "metodo": "Controllo documentale", "strumento": "FM Portal / registro", "limite": "Scostamento max 10 minuti", "azione": "Richiamo all'addetto e recupero del tempo", "lotti": ["L1", "L2"]}, {"n": "4", "area": "Personale e turni", "elemento": "Patente D per movimentazione autobus (L1)", "misura": "Disponibilità di un addetto abilitato", "metodo": "Controllo documentale", "strumento": "Turni, copia patente", "limite": "1 addetto in servizio; patente valida", "azione": "Inviare un sostituto abilitato", "lotti": ["L1"]}, {"n": "5", "area": "Personale e turni", "elemento": "Monte ore straordinario (L1)", "misura": "Ore eseguite su programmazione STP", "metodo": "Controllo documentale", "strumento": "FM Portal / registro", "limite": "100% delle ore richieste (4 a settimana)", "azione": "Riprogrammare le ore entro la settimana successiva", "lotti": ["L1"]}, {"n": "6", "area": "Attività e frequenze", "elemento": "Pulizia ordinaria autobus", "misura": "Mezzi puliti rispetto ai programmati", "metodo": "Controllo documentale", "strumento": "FM Portal / registro", "limite": "100% dei mezzi in uscita", "azione": "Pulire il mezzo prima dell'uscita", "lotti": ["L1", "L2"]}, {"n": "7", "area": "Attività e frequenze", "elemento": "Pulizia esterna settimanale (L1)", "misura": "Mezzi lavati rispetto al programma", "metodo": "Controllo documentale", "strumento": "FM Portal / registro", "limite": "100% ogni settimana", "azione": "Recuperare il lavaggio entro 24 ore", "lotti": ["L1"]}, {"n": "8", "area": "Attività e frequenze", "elemento": "Pulizia radicale mensile autobus (L1)", "misura": "Mezzi trattati rispetto al programma", "metodo": "Controllo documentale", "strumento": "Programma mensile, FM Portal", "limite": "100% del parco marciante ogni mese", "azione": "Riprogrammare i mezzi mancanti con STP", "lotti": ["L1"]}, {"n": "9", "area": "Attività e frequenze", "elemento": "Pulizie periodiche di immobili e aree", "misura": "Interventi eseguiti rispetto al piano", "metodo": "Controllo documentale", "strumento": "Piano di lavoro, FM Portal", "limite": "100% alle frequenze del Capitolato", "azione": "Recuperare l'intervento entro 24 ore", "lotti": ["L1", "L2"]}, {"n": "10", "area": "Attività e frequenze", "elemento": "Sequenza del lavaggio automatico (L1)", "misura": "Porte e finestre chiuse; prelavaggio ruote", "metodo": "Osservazione diretta", "strumento": "Check-list", "limite": "100% dei mezzi osservati", "azione": "Fermare il ciclo e ripetere le istruzioni", "lotti": ["L1"]}, {"n": "11", "area": "Prodotti e materiali", "elemento": "Conformità dei prodotti (CAM)", "misura": "Prodotti in uso presenti nell'elenco approvato", "metodo": "Ispezione", "strumento": "Elenco prodotti, etichette", "limite": "0 prodotti fuori elenco", "azione": "Ritiro immediato e sostituzione", "lotti": ["L1", "L2"]}, {"n": "12", "area": "Prodotti e materiali", "elemento": "Schede tecniche e di sicurezza", "misura": "Disponibilità sul luogo di lavoro", "metodo": "Ispezione", "strumento": "Raccolta schede", "limite": "100% dei prodotti in uso", "azione": "Integrare le schede prima dell'uso", "lotti": ["L1", "L2"]}, {"n": "13", "area": "Prodotti e materiali", "elemento": "Diluizione e dosaggio", "misura": "Rispetto delle percentuali indicate", "metodo": "Osservazione diretta", "strumento": "Dosatori, istruzioni", "limite": "0 dosaggi manuali non misurati", "azione": "Rifare la soluzione e istruire l'addetto", "lotti": ["L1", "L2"]}, {"n": "14", "area": "Prodotti e materiali", "elemento": "Disinfettante a base di etanolo 75%", "misura": "Uso dopo la detersione", "metodo": "Osservazione diretta", "strumento": "Check-list", "limite": "100% delle operazioni osservate", "azione": "Ripetere la disinfezione", "lotti": ["L1", "L2"]}, {"n": "15", "area": "Prodotti e materiali", "elemento": "Prodotti per l'impianto di lavaggio (L1)", "misura": "Uso dei prodotti indicati da STP e scorta", "metodo": "Ispezione", "strumento": "Magazzino, bolle di consegna", "limite": "Solo prodotti indicati; 0 rotture di scorta", "azione": "Ordine urgente al fornitore", "lotti": ["L1"]}, {"n": "16", "area": "Prodotti e materiali", "elemento": "Materiali di consumo dei servizi igienici", "misura": "Scorta disponibile", "metodo": "Ispezione", "strumento": "Inventario", "limite": "Scorta minima di 1 settimana", "azione": "Reintegro entro 24 ore", "lotti": ["L1", "L2"]}, {"n": "17", "area": "Attrezzature", "elemento": "Attrezzature e macchine", "misura": "Efficienza e pulizia", "metodo": "Ispezione", "strumento": "Registro manutenzioni", "limite": "0 attrezzature guaste o sporche in uso", "azione": "Fermare, pulire o sostituire", "lotti": ["L1", "L2"]}, {"n": "18", "area": "Attrezzature", "elemento": "Panni e mop", "misura": "Separazione per codice colore e lavaggio", "metodo": "Osservazione diretta", "strumento": "Check-list", "limite": "0 usi promiscui tra WC e altre aree", "azione": "Sostituire il materiale e istruire l'addetto", "lotti": ["L1", "L2"]}, {"n": "19", "area": "Attrezzature", "elemento": "Trabattelli e attrezzature per lavori in quota", "misura": "Idoneità e verifica prima dell'uso", "metodo": "Ispezione", "strumento": "Check-list", "limite": "100% conformi", "azione": "Vietare l'uso fino al ripristino", "lotti": ["L1", "L2"]}, {"n": "20", "area": "Sicurezza degli addetti", "elemento": "Divisa e tesserino di riconoscimento", "misura": "Indossati durante il servizio", "metodo": "Osservazione diretta", "strumento": "Check-list", "limite": "100% degli addetti", "azione": "Regolarizzare subito", "lotti": ["L1", "L2"]}, {"n": "21", "area": "Sicurezza degli addetti", "elemento": "DPI e indumenti ad alta visibilità", "misura": "Uso corretto", "metodo": "Osservazione diretta", "strumento": "Check-list", "limite": "100% degli addetti", "azione": "Sospendere l'attività fino all'uso del DPI", "lotti": ["L1", "L2"]}, {"n": "22", "area": "Sicurezza degli addetti", "elemento": "Dispositivo uomo a terra (deposito Trani)", "misura": "Indossato, acceso e funzionante", "metodo": "Osservazione diretta", "strumento": "Prova del dispositivo", "limite": "100% dei turni", "azione": "Non iniziare il turno senza dispositivo", "lotti": ["L2"]}, {"n": "23", "area": "Formazione e registrazioni", "elemento": "Formazione degli addetti", "misura": "Addetti e sostituti formati sul servizio", "metodo": "Controllo documentale", "strumento": "Registro formazione", "limite": "100% prima dell'impiego", "azione": "Formare prima di assegnare il turno", "lotti": ["L1", "L2"]}, {"n": "24", "area": "Formazione e registrazioni", "elemento": "Registrazione delle attività", "misura": "Attività inserite in FM Portal o su modulo", "metodo": "Controllo documentale", "strumento": "FM Portal / registro", "limite": "100% entro fine turno", "azione": "Completare la registrazione in giornata", "lotti": ["L1", "L2"]}, {"n": "25", "area": "Formazione e registrazioni", "elemento": "Moduli cartacei in caso di mancato funzionamento dell'App di STP", "misura": "Invio mensile a STP", "metodo": "Controllo documentale", "strumento": "E-mail di trasmissione", "limite": "100% entro il mese successivo", "azione": "Invio immediato", "lotti": ["L1", "L2"]}, {"n": "26", "area": "Gestione delle richieste", "elemento": "Richieste di ripristino", "misura": "Tempo di esecuzione", "metodo": "Controllo documentale", "strumento": "Registro non conformità", "limite": "100% entro 24 ore", "azione": "Intervento immediato e analisi della causa", "lotti": ["L1", "L2"]}, {"n": "27", "area": "Gestione delle richieste", "elemento": "Giustificazioni alle contestazioni", "misura": "Tempo di risposta", "metodo": "Controllo documentale", "strumento": "Registro non conformità", "limite": "100% entro 5 giorni", "azione": "Invio immediato a cura del RTS", "lotti": ["L1", "L2"]}, {"n": "28", "area": "Gestione delle richieste", "elemento": "Reperibilità del Responsabile Tecnico (RTS)", "misura": "Risposta alle chiamate di STP", "metodo": "Controllo documentale", "strumento": "Registro chiamate", "limite": "Risposta entro 1 ora", "azione": "Attivare il vice reperibile", "lotti": ["L1", "L2"]}, {"n": "29", "area": "Rifiuti e disinfestazione", "elemento": "Esposizione contenitori rifiuti (L1)", "misura": "Rispetto del calendario di raccolta", "metodo": "Osservazione diretta", "strumento": "Calendario AMIU, scheda", "limite": "100% dei giorni previsti", "azione": "Segnalare a STP e recuperare al primo passaggio", "lotti": ["L1"]}, {"n": "30", "area": "Rifiuti e disinfestazione", "elemento": "Disinfestazione e derattizzazione", "misura": "Interventi eseguiti (L1 all'occorrenza; L2 due volte l'anno)", "metodo": "Controllo documentale", "strumento": "Rapporto di intervento", "limite": "100% degli interventi concordati", "azione": "Riprogrammare subito con STP", "lotti": ["L1", "L2"]}]};
+const SOGLIA = 0.90; // LQA del controllo di risultato
+const ARCHIVIO = 'stp-schede-v2';
+const CAMPI = ['lotto','tipo','data','ora','oraPulizia','oggetto','controllore','dec','note'];
+const $ = id => document.getElementById(id);
+const leggi = () => { try { return JSON.parse(localStorage.getItem(ARCHIVIO)) ?? []; } catch { return []; } };
+const scrivi = v => { try { localStorage.setItem(ARCHIVIO, JSON.stringify(v)); return true; } catch { alert('Salvataggio non riuscito: esporta i dati e libera spazio.'); return false; } };
+let scheda, vista = 'ris', salvata = true;
+
+function vuota() {
+  const n = new Date(), z = x => String(x).padStart(2, '0');
+  return { id: Date.now(), lotto: 'L1', tipo: 'Autocontrollo operativo', data: `${n.getFullYear()}-${z(n.getMonth()+1)}-${z(n.getDate())}`,
+    ora: `${z(n.getHours())}:${z(n.getMinutes())}`, oraPulizia: '', oggetto: '', controllore: '', dec: '', note: '', area: '', pm: {}, na: {}, ris: {}, voci: {} };
+}
+// la radicale mensile è prevista solo per il Lotto 1
+const delLotto = r => r.lotti.includes(scheda.lotto) && !(scheda.lotto === 'L2' && r.elemento.includes('radicale mensile'));
+const raggruppa = (righe, k) => { const g = {}; righe.forEach(r => (g[r[k]] ||= []).push(r)); return Object.entries(g); };
+const righeArea = () => DATI.ris.filter(r => delLotto(r) && r.area === scheda.area);
+const valore = id => { const v = scheda.pm[id]; return v === undefined || v === '' || Number(v) < 0 ? null : Number(v); };
+
+// B/A come nella scheda Vivenda: A = pesi degli indicatori rilevati, B = pesi di quelli entro tolleranza
+function punteggio(righe) {
+  let A = 0, B = 0, fatti = 0, previsti = 0;
+  righe.filter(r => !scheda.na[r.n]).forEach(r => r.ind.forEach((x, i) => {
+    previsti++;
+    const v = valore(`${r.n}-${i}`);
+    if (v === null) return;
+    fatti++; A += x.peso; if (v <= x.max) B += x.peso;
+  }));
+  return { A, B, fatti, previsti };
+}
+// troncato, così 0,897 non viene mostrato come 0,90
+const rapporto = p => p.A ? (Math.floor(100 * p.B / p.A) / 100).toFixed(2).replace('.', ',') : '—';
+function esitoRis() {
+  const p = punteggio(righeArea());
+  p.testo = !p.fatti ? 'In attesa' : p.fatti < p.previsti ? 'INCOMPLETA' : p.B / p.A >= SOGLIA ? 'CONFORME' : 'NON CONFORME';
+  return p;
+}
+function aree(righe) {
+  return raggruppa(righe.filter(delLotto), 'area');
+}
+function contaPro(righe) {
+  let c = 0, nc = 0;
+  righe.forEach(r => { const e = scheda.voci[r.n]?.e; if (e === 'C') c++; if (e === 'NC') nc++; });
+  return { c, nc, tot: c + nc, p: c + nc ? c / (c + nc) : null };
+}
+function esitoPro() {
+  const fatte = aree(DATI.pro).map(([, r]) => contaPro(r)).filter(x => x.tot);
+  const c = fatte.reduce((a, x) => a + x.c, 0), nc = fatte.reduce((a, x) => a + x.nc, 0);
+  const ko = fatte.filter(x => x.p < 0.8).length;
+  return { c, nc, ko, testo: !fatte.length ? 'In attesa' : ko ? 'NON CONFORME' : 'CONFORME' };
+}
+function aggiorna() {
+  let testo;
+  if (vista === 'ris') {
+    const p = esitoRis(); testo = p.testo;
+    $('conta').textContent = `Somma A ${p.A || '—'} · Somma B ${p.A ? p.B : '—'} · B/A ${rapporto(p)}`;
+    $('perc').textContent = `LQA 0,90 · rilevati ${p.fatti} di ${p.previsti}`;
+    document.querySelectorAll('details').forEach(d => {
+      const q = punteggio(righeArea().filter(r => r.elemento === d.dataset.nome)), t = d.querySelector('.tot');
+      t.textContent = rapporto(q);
+      t.style.color = !q.A ? '#56688f' : q.B / q.A < SOGLIA ? '#c0392b' : '#1a7a4a';
+    });
+  } else {
+    const e = esitoPro(); testo = e.testo;
+    $('conta').textContent = `Conformi ${e.c} · Non conformi ${e.nc}`;
+    $('perc').textContent = e.c + e.nc ? `aree sotto l'80%: ${e.ko}` : '';
+    document.querySelectorAll('details').forEach(d => {
+      const x = contaPro(aree(DATI.pro).find(a => a[0] === d.dataset.nome)[1]), t = d.querySelector('.tot');
+      t.textContent = x.tot ? `${Math.floor(100 * x.p)}% (${x.c}/${x.tot})` : '—';
+      t.style.color = !x.tot ? '#56688f' : x.p < 0.8 ? '#c0392b' : '#1a7a4a';
+    });
+  }
+  $('esito').textContent = testo;
+  $('esito').style.background = testo === 'CONFORME' ? '#1a7a4a' : testo === 'NON CONFORME' ? '#c0392b' : '#56688f';
+}
+function el(tag, cls, testo) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (testo !== undefined) n.textContent = testo;
+  return n;
+}
+function blocco(nome) {
+  const d = el('details'); d.dataset.nome = nome;
+  const s = el('summary'); s.append(el('span', '', nome), el('span', 'tot')); d.append(s);
+  $('lista').append(d);
+  return d;
+}
+// riquadro con azione correttiva, nota e verifica
+function riquadro(r, voce) {
+  const box = el('div', 'nc'), v = voce();
+  const nota = el('textarea'); nota.rows = 2; nota.value = v.nota || ''; nota.placeholder = 'Descrizione della non conformità';
+  nota.oninput = () => { voce().nota = nota.value; salvata = false; };
+  const lab = el('label', 'check'), ck = el('input'); ck.type = 'checkbox'; ck.checked = !!v.chiusa;
+  ck.onchange = () => { voce().chiusa = ck.checked; salvata = false; };
+  lab.append(ck, 'Azione eseguita e ricontrollata');
+  box.append(el('div', '', `Azione correttiva: ${r.azione}`), nota, lab);
+  return box;
+}
+function disegnaRis() {
+  raggruppa(righeArea(), 'elemento').forEach(([nome, righe]) => {
+    const d = blocco(nome); d.open = true;
+    righe.forEach(r => {
+      const row = el('div', 'row'), corpo = el('div'), box = riquadro(r, () => scheda.ris[r.n] ||= {});
+      const fuori = () => !scheda.na[r.n] && r.ind.some((x, i) => valore(`${r.n}-${i}`) > x.max);
+      row.append(el('b', '', `${r.n}. ${r.misura}`), el('div', 'meta', `${r.metodo} · ${r.strumento}`));
+      r.ind.forEach((x, i) => {
+        const id = `${r.n}-${i}`, riga = el('div', 'ind'), testo = el('div', '', x.t), segno = el('span', 'ris');
+        testo.append(el('small', '', `Tolleranza ≤ ${x.max} · peso ${x.peso}`));
+        const inp = el('input'); inp.type = 'number'; inp.min = 0; inp.step = 1; inp.inputMode = 'numeric';
+        inp.value = scheda.pm[id] ?? ''; inp.setAttribute('aria-label', `Presenza misurata: ${x.t}`); inp.placeholder = 'P.M.';
+        const mostra = () => {
+          const v = valore(id);
+          segno.textContent = v === null ? '—' : v <= x.max ? '✓' : '✗';
+          segno.className = 'ris' + (v === null ? '' : v <= x.max ? ' ok' : ' ko');
+        };
+        inp.oninput = () => { scheda.pm[id] = inp.value; salvata = false; mostra(); box.classList.toggle('show', fuori()); aggiorna(); };
+        mostra(); riga.append(testo, inp, segno); corpo.append(riga);
+      });
+      const lab = el('label', 'na'), ck = el('input'); ck.type = 'checkbox'; ck.checked = !!scheda.na[r.n];
+      const stato = () => { corpo.style.opacity = ck.checked ? 0.4 : 1; corpo.querySelectorAll('input').forEach(n => n.disabled = ck.checked); box.classList.toggle('show', fuori()); };
+      ck.onchange = () => { scheda.na[r.n] = ck.checked; salvata = false; stato(); aggiorna(); };
+      lab.append(ck, 'Non applicabile');
+      stato(); row.append(corpo, lab, box); d.append(row);
+    });
+  });
+}
+function disegnaPro() {
+  aree(DATI.pro).forEach(([area, righe]) => {
+    const d = blocco(area);
+    d.open = righe.some(r => scheda.voci[r.n]);
+    righe.forEach(r => {
+      const row = el('div', 'row'), ch = el('div', 'ch'), box = riquadro(r, () => scheda.voci[r.n] ||= {});
+      const attuale = scheda.voci[r.n]?.e;
+      box.classList.toggle('show', attuale === 'NC');
+      row.append(el('b', '', `${r.n}. ${r.elemento}`), el('div', 'meta', `${r.misura} · ${r.metodo} · ${r.strumento}`), el('div', 'meta', `Limite: ${r.limite}`));
+      [['C','Conforme'],['NC','Non conforme'],['NA','Non applicabile']].forEach(([cod, nome]) => {
+        const b = el('button', cod + (attuale === cod ? ' on' : ''), nome);
+        b.type = 'button';
+        b.onclick = () => {
+          const voce = scheda.voci[r.n] ||= {};
+          voce.e = voce.e === cod ? '' : cod;
+          ch.querySelectorAll('button').forEach(x => x.classList.remove('on'));
+          if (voce.e) b.classList.add('on');
+          box.classList.toggle('show', voce.e === 'NC');
+          salvata = false; aggiorna();
+        };
+        ch.append(b);
+      });
+      row.append(ch, box); d.append(row);
+    });
+  });
+}
+function disegna() {
+  const nomi = aree(DATI.ris).map(a => a[0]);
+  if (!nomi.includes(scheda.area)) { scheda.area = nomi[0]; scheda.pm = {}; scheda.na = {}; scheda.ris = {}; }
+  $('area').textContent = '';
+  nomi.forEach(n => $('area').append(new Option(n, n)));
+  $('area').value = scheda.area;
+  $('scelta-area').style.display = vista === 'ris' ? '' : 'none';
+  $('lista').textContent = '';
+  $('t-ris').className = vista === 'ris' ? 'on' : '';
+  $('t-pro').className = vista === 'pro' ? 'on' : '';
+  $('titolo').textContent = vista === 'ris' ? `Controllo di risultato – ${scheda.area}` : 'Indicatori di processo';
+  vista === 'ris' ? disegnaRis() : disegnaPro();
+  aggiorna();
+}
+function carica(s) {
+  scheda = structuredClone(s); salvata = true;
+  CAMPI.forEach(c => $(c).value = scheda[c]);
+  disegna();
+}
+const sintesi = s => [s.esitoRis && `Risultato ${s.esitoRis}`, s.esitoPro && `Processo ${s.esitoPro}`].filter(Boolean).join(' · ');
+function storico() {
+  const box = $('storico'); box.textContent = '';
+  const tutte = leggi();
+  if (!tutte.length) box.append(el('div', '', 'Nessuna scheda salvata.'));
+  tutte.slice().reverse().forEach(s => {
+    const riga = el('div'), apri = el('button', '', 'Apri'), via = el('button', '', 'Elimina');
+    apri.onclick = () => { if (salvata || confirm('La scheda aperta ha modifiche non salvate. Continuare?')) { carica(s); scrollTo(0, 0); } };
+    via.onclick = () => { if (confirm('Eliminare definitivamente questa scheda?')) { scrivi(leggi().filter(x => x.id !== s.id)); storico(); } };
+    riga.append(el('span', '', `${s.data} ${s.ora} · ${s.lotto} · ${s.area} · ${s.oggetto || '—'} · ${sintesi(s)}`), apri, via);
+    box.append(riga);
+  });
+}
+function csv() {
+  const tutte = leggi();
+  if (!tutte.length) return alert('Salva almeno una scheda prima di esportare.');
+  // l'apostrofo evita che Excel esegua come formula un testo digitato
+  const q = v => { let t = String(v ?? ''); if (/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+  const out = [['Data','Ora controllo','Ora pulizia','Lotto','Tipo','Mezzo/locale','Controllore','Referente','Esito scheda','Sezione','N°','Area','Indicatore','Presenza misurata','Tolleranza','Peso','Esito voce','Nota','Azione correttiva','Verificata','Note generali']];
+  tutte.forEach(s => {
+    const testa = [s.data, s.ora, s.oraPulizia, s.lotto, s.tipo, s.oggetto, s.controllore, s.dec, sintesi(s)];
+    DATI.ris.filter(r => r.area === s.area).forEach(r => r.ind.forEach((x, i) => {
+      const pm = s.pm[`${r.n}-${i}`], na = s.na[r.n];
+      if (!na && (pm === undefined || pm === '' || Number(pm) < 0)) return;
+      const ko = !na && Number(pm) > x.max, v = s.ris[r.n] || {};
+      out.push([...testa, 'Risultato', r.n, r.area, `${r.elemento}: ${x.t}`, na ? '' : pm, x.max, x.peso, na ? 'NA' : ko ? 'NC' : 'C',
+        v.nota, ko ? r.azione : '', ko ? (v.chiusa ? 'Sì' : 'No') : '', s.note]);
+    }));
+    DATI.pro.forEach(r => {
+      const v = s.voci[r.n]; if (!v?.e) return;
+      out.push([...testa, 'Processo', r.n, r.area, r.elemento, '', r.limite, '', v.e, v.nota,
+        v.e === 'NC' ? r.azione : '', v.e === 'NC' ? (v.chiusa ? 'Sì' : 'No') : '', s.note]);
+    });
+  });
+  const a = el('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + out.map(r => r.map(q).join(';')).join('\r\n')], { type: 'text/csv' }));
+  a.download = 'controlli_STP.csv'; a.click();
+}
+const scarta = () => salvata || confirm('La scheda aperta ha modifiche non salvate. Continuare?');
+CAMPI.forEach(c => $(c).addEventListener('input', () => {
+  scheda[c] = $(c).value; salvata = false;
+  if (c === 'lotto') disegna();
+}));
+$('area').onchange = () => {
+  if (Object.values(scheda.pm).some(v => v !== '') && !confirm('Cambiando area si azzerano i valori del controllo di risultato. Continuare?')) { $('area').value = scheda.area; return; }
+  scheda.area = $('area').value; scheda.pm = {}; scheda.na = {}; scheda.ris = {}; salvata = false; disegna();
+};
+$('t-ris').onclick = () => { vista = 'ris'; disegna(); };
+$('t-pro').onclick = () => { vista = 'pro'; disegna(); };
+$('salva').onclick = () => {
+  const r = esitoRis(), p = esitoPro();
+  if (!r.fatti && p.testo === 'In attesa') return alert('Compila almeno una voce prima di salvare.');
+  const copia = structuredClone(scheda);
+  copia.esitoRis = r.fatti ? `${rapporto(r)} ${r.testo}` : '';
+  copia.esitoPro = p.testo === 'In attesa' ? '' : p.testo;
+  // le voci dell'altro lotto non fanno parte della scheda
+  const valide = new Set(DATI.pro.filter(delLotto).map(x => x.n));
+  Object.keys(copia.voci).forEach(k => { if (!valide.has(k)) delete copia.voci[k]; });
+  if (scrivi([...leggi().filter(x => x.id !== copia.id), copia])) { salvata = true; storico(); alert('Scheda salvata.'); }
+};
+$('nuova').onclick = () => { if (scarta()) carica(vuota()); };
+$('stampa').onclick = () => { document.querySelectorAll('details').forEach(d => d.open = true); print(); };
+$('csv').onclick = csv;
+addEventListener('beforeunload', e => { if (!salvata) e.preventDefault(); });
+carica(vuota()); storico();
+</script>
+</body>
+</html>
